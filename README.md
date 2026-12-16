@@ -8,7 +8,7 @@ A proposed AI-powered receipt-classification app for small business bookkeeping.
 
 ## What is this?
 
-ReceiptFlash turns receipt chaos into organized bookkeeping using a flashcard-style interface. Upload receipts, flip through them, speak or type what each expense is, and sync to QuickBooks.
+ReceiptFlash turns receipt chaos into organized bookkeeping using a flashcard-style interface. Upload receipts, flip through them, speak or type what each expense is, and sync to QuickBooks. A record is marked "Posted" only once QuickBooks has confirmed it; a record that only went through the placeholder demo sync is marked "Simulated (not sent to QuickBooks)".
 
 ## Proposed Tech Stack
 

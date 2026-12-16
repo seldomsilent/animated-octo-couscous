@@ -114,7 +114,7 @@ AI: "E-transfer to Colin MacKenzie, $1,200 — what's this?"
 User: "His last paycheque"
 AI: "Final wages — Out of Scope. Is Colin set up as a vendor in QuickBooks?"
 User: "Should be"
-AI: "Found him. Posted to Payroll Expenses: Wages." [Next card]
+AI: "Found him. Filed under Payroll Expenses: Wages." [Next card]
 ```
 
 **Scenario D: User doesn't know**
@@ -205,8 +205,10 @@ Separate screen for items that were skipped:
 2. App connects to QBO via API
 3. Each transaction is created as an Expense
 4. Receipt images are attached to transactions
-5. Progress bar shows posting status
+5. Progress bar shows posting status; a transaction shows as "Posted" only once QuickBooks has confirmed it
 6. Confirmation screen shows success/failures
+
+A record that went through the demo sync only (no QuickBooks connection) reads "Simulated (not sent to QuickBooks)", never "Posted".
 
 ### Handling Errors
 
@@ -470,9 +472,11 @@ Receipt:
   - file_type (jpg, pdf, etc.)
   - ocr_text (raw extracted text)
   - ocr_data (structured data from OCR)
-  - status (pending, classified, posted, uncertain, personal)
+  - status (pending, classified, simulated, posted, uncertain, personal)
   - uploaded_at
 ```
+
+`simulated` means the demo sync ran and nothing was sent to QuickBooks; `posted` is reserved for a record that carries the transaction id QuickBooks returned, with the posted time set at that moment.
 
 ## Transaction
 ```
@@ -486,10 +490,10 @@ Transaction:
   - description (what user said)
   - account_category
   - tax_code
-  - qbo_transaction_id (after posting)
+  - qbo_transaction_id (set only when QuickBooks confirms; never set by the demo sync)
   - ai_confidence_score
   - user_confirmed (yes/no)
-  - posted_at
+  - posted_at (set only when QuickBooks confirms; never set by the demo sync)
   - created_at
   - updated_at
 ```
@@ -1044,7 +1048,7 @@ Create a main layout with a minimal sidebar navigation. Links for: Dashboard, Up
 
 **Prompt 1.3 — Dashboard Page**
 ```
-Build the dashboard page. Show three stat cards at the top: "Pending Receipts" (count), "Processed This Month" (count), and "Synced to QuickBooks" (count). Below that, a "Recent Activity" list showing the last 5 processed receipts with vendor, amount, and category. Include a prominent "Upload Receipts" button. Clean, minimal design with subtle shadows on cards.
+Build the dashboard page. Show three stat cards at the top: "Pending Receipts" (count), "Processed This Month" (count), and "Synced to QuickBooks" (count of posted records only, not simulated ones). Below that, a "Recent Activity" list showing the last 5 processed receipts with vendor, amount, and category. Include a prominent "Upload Receipts" button. Clean, minimal design with subtle shadows on cards.
 ```
 
 **Prompt 1.4 — Upload Page**
@@ -1102,7 +1106,7 @@ Organize in clean white cards with subtle shadows. Section headers in navy blue.
 Set up Prisma with PostgreSQL. Create these models based on the ReceiptFlash spec:
 
 - User (id, email, passwordHash, companyName, qboConnected, qboAccessToken, qboRefreshToken, preferences JSON, createdAt)
-- Receipt (id, userId, fileUrl, fileType, ocrText, ocrData JSON, status enum [pending/classified/posted/uncertain/personal], uploadedAt)
+- Receipt (id, userId, fileUrl, fileType, ocrText, ocrData JSON, status enum [pending/classified/simulated/posted/uncertain/personal], uploadedAt)
 - Transaction (id, userId, receiptId, vendorName, date, amount, description, accountCategory, taxCode, qboTransactionId, confidenceScore, userConfirmed, postedAt, createdAt)
 - VendorMapping (id, userId, vendorPattern, defaultCategory, defaultTaxCode, timesUsed)
 - ClassificationRule (id, userId nullable, keywordPattern, category, taxCode, priority)
@@ -1119,7 +1123,7 @@ GET /api/receipts/pending — Get all receipts with status 'pending' for current
 POST /api/classify — Accept receipt ID and classification data, create Transaction record
 PUT /api/transaction/[id] — Update a transaction
 GET /api/transactions — Get all transactions with filters (status, date range)
-POST /api/sync — Placeholder for QuickBooks sync (just mark as posted for now)
+POST /api/sync — Placeholder for QuickBooks sync (for now just mark as 'simulated'; it must never set 'posted', a QuickBooks transaction id or the posted time, because nothing is sent to QuickBooks)
 
 Use proper error handling and return appropriate status codes.
 ```
@@ -1227,11 +1231,11 @@ Store this mapping in the database. Refresh periodically or on-demand.
 Build the sync-to-QuickBooks functionality:
 
 1. When user clicks "Post to QuickBooks" on Review page
-2. For each transaction with status 'classified':
+2. For each transaction with status 'classified' or 'simulated' (so nothing that only went through the demo sync is skipped):
    - Create QBO Purchase/Expense entry via API
    - Attach receipt image if possible
    - Store QBO transaction ID in our record
-   - Update status to 'posted'
+   - Only after QuickBooks has confirmed the entry and the ID is stored, update status to 'posted' and set the posted time
 3. Show progress during sync
 4. Handle errors gracefully — don't lose data, allow retry
 
@@ -1462,7 +1466,7 @@ AI: "E-transfer to Sarah Chen, $450 — What's this for?"
 
 User: "That's her wages for last week"
 
-AI: "Payroll, Out of Scope. Posting to Payroll Expenses: Wages."
+AI: "Payroll, Out of Scope. Filing under Payroll Expenses: Wages."
 
 ---
 
@@ -1472,7 +1476,7 @@ AI: "All done! 5 receipts in 47 seconds. Ready to post to QuickBooks?"
 
 User: "Yes"
 
-AI: "Posted successfully. Great work! 🔥"
+AI: "Posted successfully — QuickBooks confirmed all 5. Great work! 🔥"
 
 ---
 

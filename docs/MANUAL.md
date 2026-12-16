@@ -1,6 +1,6 @@
 # ReceiptFlash project manual
 
-**Last updated:** October 5, 2026
+**Last updated:** December 16, 2026
 
 ReceiptFlash is currently a **specification-only project**. This repository contains a README, an environment-variable example, ignore rules and a detailed application specification. It does not contain application source, a package manifest, a database or a deployable service. Uploading receipts, talking to an assistant and posting to QuickBooks are proposed features, not available functions.
 
@@ -52,6 +52,7 @@ This walkthrough helps reviewers assess whether the plan covers real bookkeeping
 3. Follow **Step 3: Review and Confirm**, including the review list and uncertain pile. Identify what must be resolved before posting.
 4. Read **Step 4: Post to QuickBooks**, including the proposed failure handling. Record which action requires a person's confirmation.
 5. Walk through duplicate receipts, unreadable text, missing dates, foreign currency, refunds and sync failures in Part 9. Treat the expected results as future acceptance criteria.
+6. Check the posting states. A record that only went through the placeholder demo sync is `simulated` and reads "Simulated (not sent to QuickBooks)". A record is `posted` (shown as "Posted") only when it carries the transaction id QuickBooks returned. The real sync picks up both `classified` and `simulated` records.
 
 ### Good to know
 
@@ -98,8 +99,11 @@ Update the specification when requirements change, and update this manual when t
 | Flashcard | The proposed one-transaction-at-a-time classification interface. |
 | Uncertain pile | The proposed queue for transactions needing further review. |
 | QBO | QuickBooks Online, a planned integration. |
+| Simulated | Planned state: the demo sync ran and nothing was sent to QuickBooks. Never shown as "Posted". |
+| Posted | Planned state, reserved for a record confirmed by QuickBooks, which carries its transaction id and posted time. |
 | MVP | The minimum first working version proposed in the development phases. |
 
 ## Maintenance record
 
 - **October 5, 2026:** Created this manual from the repository contents and specification. Confirmed the project has no runnable implementation and distinguished proposed workflows from available functionality.
+- **December 16, 2026:** Planned-requirements change only (RF-SPEC-1); no code exists and no behaviour is implemented. The specification now keeps a simulated demo post (`simulated`) apart from a QuickBooks-confirmed one (`posted`). Updated section 2 and the Glossary; Parts 2, 4, 6, 12 and Appendix A of the specification and the README were corrected to agree. Checked that every "posted" wording in the specification and README is consistent.
